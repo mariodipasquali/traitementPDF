@@ -2,9 +2,11 @@
 
 namespace Tests\Unit\Services\Pdf;
 
+use App\Services\Pdf\Ghostscript;
 use App\Services\Pdf\PageRangeParser;
 use App\Services\Pdf\PdfDocument;
 use App\Services\Pdf\PdfEditor;
+use App\Services\Pdf\PdfNormalizer;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use setasign\Fpdi\PdfParser\PdfParser;
@@ -22,7 +24,7 @@ class PdfEditorTest extends TestCase
     {
         $this->directory = sys_get_temp_dir().'/pdf-editor-'.bin2hex(random_bytes(4));
         mkdir($this->directory, 0700, true);
-        $this->editor = new PdfEditor(new PdfDocument, new PageRangeParser);
+        $this->editor = new PdfEditor(new PdfDocument, new PageRangeParser, new PdfNormalizer(new Ghostscript('gs', 10)));
     }
 
     protected function tearDown(): void

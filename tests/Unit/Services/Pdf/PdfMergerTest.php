@@ -2,8 +2,10 @@
 
 namespace Tests\Unit\Services\Pdf;
 
+use App\Services\Pdf\Ghostscript;
 use App\Services\Pdf\PdfDocument;
 use App\Services\Pdf\PdfMerger;
+use App\Services\Pdf\PdfNormalizer;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Tests\Fixtures\PdfFixture;
@@ -35,7 +37,7 @@ class PdfMergerTest extends TestCase
         PdfFixture::create($first, 2);
         PdfFixture::create($second);
 
-        $merger = new PdfMerger(new PdfDocument);
+        $merger = new PdfMerger(new PdfDocument, new PdfNormalizer(new Ghostscript('gs', 10)));
         $merger->merge([$first, $second], $output);
 
         $this->assertFileExists($output);
@@ -47,7 +49,7 @@ class PdfMergerTest extends TestCase
         $first = $this->directory.'/first.pdf';
         PdfFixture::create($first);
 
-        $merger = new PdfMerger(new PdfDocument);
+        $merger = new PdfMerger(new PdfDocument, new PdfNormalizer(new Ghostscript('gs', 10)));
 
         $this->expectException(InvalidArgumentException::class);
 

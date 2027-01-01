@@ -4,6 +4,7 @@ namespace App\Services\Pdf;
 
 use InvalidArgumentException;
 use RuntimeException;
+use setasign\Fpdi\PdfParser\CrossReference\CrossReferenceException;
 
 class PdfSplitter
 {
@@ -11,9 +12,29 @@ class PdfSplitter
         private PdfDocument $documents,
         private PageRangeParser $parser,
         private ZipBuilder $zip,
+        private PdfNormalizer $normalizer,
     ) {}
 
     public function split(string $inputPath, string $mode, ?string $pages, string $outputPath): string
+    {
+        try {
+            return $this->doSplit($inputPath, $mode, $pages, $outputPath);
+        } catch (CrossReferenceException $exception) {
+            if ($exception->getCode() !== CrossReferenceException::COMPRESSED_XREF) {
+                throw $exception;
+            }
+
+            $normalizedPath = $this->normalizer->normalize($inputPath);
+
+            try {
+                return $this->doSplit($normalizedPath, $mode, $pages, $outputPath);
+            } finally {
+                $this->normalizer->delete($normalizedPath);
+            }
+        }
+    }
+
+    private function doSplit(string $inputPath, string $mode, ?string $pages, string $outputPath): string
     {
         $pageCount = $this->documents->pageCount($inputPath);
 
