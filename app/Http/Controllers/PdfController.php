@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use setasign\Fpdi\PdfParser\CrossReference\CrossReferenceException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PdfController
@@ -40,7 +41,7 @@ class PdfController
             $merger->merge($paths, $this->disk()->path($output));
 
             return $this->download($output, 'fusion.pdf');
-        } catch (InvalidArgumentException $exception) {
+        } catch (InvalidArgumentException|CrossReferenceException $exception) {
             return $this->error($exception);
         }
     }
@@ -65,7 +66,7 @@ class PdfController
             $splitter->split($input, $validated['mode'], $validated['pages'] ?? null, $this->disk()->path($output));
 
             return $this->download($output, $validated['mode'] === 'extract' ? 'pages-extraites.pdf' : 'pages-separees.zip');
-        } catch (InvalidArgumentException $exception) {
+        } catch (InvalidArgumentException|CrossReferenceException $exception) {
             return $this->error($exception);
         }
     }
@@ -129,7 +130,7 @@ class PdfController
             $editor->edit($input, $validated['pages'], (int) ($validated['rotation'] ?? 0), $this->disk()->path($output));
 
             return $this->download($output, 'document-modifie.pdf');
-        } catch (InvalidArgumentException $exception) {
+        } catch (InvalidArgumentException|CrossReferenceException $exception) {
             return $this->error($exception);
         }
     }
@@ -167,8 +168,12 @@ class PdfController
         return config('pdf.disk', 'local');
     }
 
-    private function error(InvalidArgumentException $exception): RedirectResponse
+    private function error(InvalidArgumentException|CrossReferenceException $exception): RedirectResponse
     {
-        return back()->withErrors(['pdf' => $exception->getMessage()])->withInput();
+        $message = $exception instanceof CrossReferenceException
+            ? 'Ce PDF ne peut pas être lu. Essayez de le recompresser ou de le convertir.'
+            : $exception->getMessage();
+
+        return back()->withErrors(['pdf' => $message])->withInput();
     }
 }
